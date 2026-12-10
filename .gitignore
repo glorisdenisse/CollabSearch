@@ -1,0 +1,25 @@
+# Secrets
+.env
+
+# Runtime data
+data/*
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# Notebooks / editors
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Model caches
+.cache/
+hf_cache/

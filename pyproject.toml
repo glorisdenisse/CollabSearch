@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "collabsearch"
+version = "0.1.0"
+description = "CollabSearch: LLaMA as a collaborative agent for search tasks"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+# torch is listed in requirements.txt / environment.yml so the CUDA wheel index is used.
+dependencies = [
+    "transformers>=4.45",
+    "accelerate>=1.0",
+    "bitsandbytes>=0.45",
+    "openai>=1.40",
+    "gradio>=5.0,<6",
+    "pandas>=2.2",
+    "openpyxl>=3.1",
+    "langchain-google-community>=2.0",
+    "google-api-python-client>=2.100",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+collabsearch = "collabsearch.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
