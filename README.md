@@ -42,40 +42,85 @@ CollabSearch implements an **Adaptive Role Playing Prompts (ARPP)** framework th
 
 ## ⚙️ Installation
 
+CollabSearch runs **Llama-3-8B-Instruct locally on an NVIDIA GPU** (CUDA). By default the model is
+loaded in 4-bit with bitsandbytes, which needs about **6 GB of VRAM**.
+
 ### Prerequisites
-```bash
-pip install gradio langchain openai google-api-python-client pandas
-```
+- NVIDIA GPU with a recent driver (CUDA 12.6 or newer)
+- [Anaconda or Miniconda](https://docs.conda.io/) (or plain Python 3.10–3.12 with `pip`)
+- A Hugging Face account with access to
+  [meta-llama/Meta-Llama-3-8B-Instruct](https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct)
+  (accept Meta's licence on the model page, then create an access token)
+- Optional: a Google Custom Search API key and engine ID for the **Fact Check with Google** button
 
 ### Setup
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/collabsearch.git
-cd collabsearch
+git clone https://github.com/glorisdenisse/CollabSearch.git
+cd CollabSearch
 
-# Run the system
-python collabsearch_main.py
+# Option A: conda
+conda env create -f environment.yml
+conda activate collabsearch
+
+# Option B: pip
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt -e .[dev]
+
+# Secrets
+cp .env.example .env    # then fill in HF_TOKEN (and GOOGLE_API_KEY / GOOGLE_CSE_ID for RAG)
+
+# Check the GPU and configuration
+collabsearch check-gpu
 ```
 
-Configure **LLaMA 3.0-8B** access and Google Search API credentials before running.  
+The first run downloads the model (about 16 GB) to the Hugging Face cache.
+
+### Configuration
+All settings live in [`config/config.yaml`](config/config.yaml):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `llm.backend` | `transformers` | `transformers` = load the model on your GPU; `openai_compatible` = use a server |
+| `llm.model_id` | `meta-llama/Meta-Llama-3-8B-Instruct` | Hugging Face model |
+| `llm.transformers.quantization` | `4bit` | `4bit` (~6 GB), `8bit` (~9 GB) or `none` (~17 GB) |
+| `llm.openai_compatible.base_url` | university endpoint | Any OpenAI-compatible server (Ollama, llama.cpp, vLLM) |
+| `llm.max_retries` | `3` | Attempts per LLM call |
+| `rag.enabled` | `true` | Show the Google fact-check feature |
+| `storage.data_dir` | `data` | Where `cola_database.csv` and `chat_interactions.xlsx` are written |
+| `ui.share` | `false` | `true` creates a public gradio.live link |
 
 ---
 
 ## 🚀 Usage
 
-### Basic Query Processing
-```python
-from collabsearch import CollabSearchFramework
-
-# Initialize framework
-cs = CollabSearchFramework(model="llama-3.0-8b")
-
-# Process query with disambiguation
-result = cs.process_query(
-    query="Latest iPhone models",
-    enable_rag=True
-)
+```bash
+collabsearch run                 # CollabSearch web app on http://127.0.0.1:7860
+collabsearch baseline            # baseline single-turn chat, for comparison
+collabsearch ask "what is java"  # run the pipeline in the terminal
+collabsearch ask "what is java" --topic "Java (Indonesian island)" --answer-type "Basic Overview (key points)" --details
 ```
+
+`python -m collabsearch ...` works too. Use `--config` to point at another config file and
+`--log-level DEBUG` for more output.
+
+### From Python
+```python
+from collabsearch.config import load_settings
+from collabsearch.llm import create_llm
+from collabsearch.pipeline import CollabSearchPipeline
+
+pipeline = CollabSearchPipeline(create_llm(load_settings().llm))
+topics = pipeline.intent_options("Latest iPhone models")
+answer_types = pipeline.answer_type_options("Latest iPhone models", topics[0])
+result = pipeline.run("Latest iPhone models", topics[0], answer_types[0])
+print(result.final_answer)
+```
+
+### Tests
+```bash
+pytest
+```
+The tests use a scripted fake LLM, so they need no GPU, model or network.
 
 ### Answer Type Selection
 The system provides **three main synthesis methods**:
@@ -127,19 +172,24 @@ def intelligent_routing(query_type):
 
 ## 📂 File Structure
 ```
-collabsearch/
-├── src/
-│   ├── disambiguation/
-│   ├── expert_analysis/
-│   ├── smart_routing/
-│   ├── rag_enhancement/
-│   └── synthesis/
-├── evaluation/
-│   ├── user_study_data/
-│   ├── questionnaires/
-│   └── analysis_scripts/
-├── notebooks/
-└── requirements.txt
+CollabSearch/
+├── config/config.yaml           # model, backend, quantization, RAG, storage, UI settings
+├── environment.yml              # conda environment
+├── requirements.txt             # pip dependencies (CUDA PyTorch)
+├── pyproject.toml               # package metadata and `collabsearch` command
+├── .env.example                 # HF_TOKEN, GOOGLE_API_KEY, GOOGLE_CSE_ID, LLM_API_KEY
+├── src/collabsearch/
+│   ├── cli.py                   # run | baseline | check-gpu | ask
+│   ├── config.py                # YAML + .env → typed settings
+│   ├── prompts.py               # every prompt template
+│   ├── llm/                     # transformers (CUDA) and OpenAI-compatible backends
+│   ├── pipeline/                # disambiguation, REW rewrite, routing, ARPP roles, experts, synthesis
+│   ├── rag/                     # Google search, fact-check enhancer, source formatting
+│   ├── storage/                 # CSV query log, Excel baseline log
+│   └── ui/                      # Gradio apps (CollabSearch and baseline)
+├── tests/                       # unit tests with a fake LLM
+├── notebooks/                   # original research notebooks
+└── data/                        # runtime logs (gitignored)
 ```
 
 ---

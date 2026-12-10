@@ -1,0 +1,24 @@
+# CUDA build of PyTorch (works with NVIDIA drivers supporting CUDA >= 12.6)
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch>=2.6
+
+# Local LLM inference
+transformers>=4.45
+accelerate>=1.0
+bitsandbytes>=0.45
+
+# Remote / OpenAI-compatible backend
+openai>=1.40
+
+# UI and storage
+gradio>=5.0,<6
+pandas>=2.2
+openpyxl>=3.1
+
+# RAG (Google Custom Search)
+langchain-google-community>=2.0
+google-api-python-client>=2.100
+
+# Configuration
+pyyaml>=6.0
+python-dotenv>=1.0

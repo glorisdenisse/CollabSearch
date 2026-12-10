@@ -1,0 +1,43 @@
+# CollabSearch configuration. Secrets live in .env, never here.
+
+llm:
+  backend: transformers            # transformers | openai_compatible
+  model_id: meta-llama/Meta-Llama-3-8B-Instruct
+  temperature: 0.0                 # pipeline is deterministic, as in the notebook
+  max_new_tokens: 1024
+  max_retries: 3
+  retry_delay_seconds: 2
+
+  transformers:                    # in-process inference on CUDA
+    device_map: auto
+    quantization: 4bit             # 4bit | 8bit | none
+    bnb_4bit_quant_type: nf4
+    bnb_4bit_compute_dtype: bfloat16
+    bnb_4bit_use_double_quant: true
+
+  openai_compatible:               # Ollama, llama.cpp, vLLM, or the original university server
+    base_url: http://api.llm.apps.os.dcs.gla.ac.uk/v1
+    model: llama-3-8b-instruct
+    api_key_env: LLM_API_KEY
+
+baseline:
+  temperature: 0.7
+  max_retries: 3
+
+rag:
+  enabled: true
+  num_results: 5
+  max_previous_analysis_chars: 1000
+
+storage:
+  data_dir: data
+  query_db_file: cola_database.csv
+  interactions_file: chat_interactions.xlsx
+
+ui:
+  host: 127.0.0.1
+  port: 7860
+  share: false                     # true opens a public gradio.live link
+
+logging:
+  level: INFO

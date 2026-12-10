@@ -1,0 +1,14 @@
+# Conda environment for CollabSearch (local CUDA inference).
+#   conda env create -f environment.yml
+#   conda activate collabsearch
+# PyTorch is installed from PyTorch's own wheel index (CUDA 12.6 build), since
+# PyTorch no longer publishes conda packages.
+name: collabsearch
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - -r requirements.txt
+      - -e .[dev]
